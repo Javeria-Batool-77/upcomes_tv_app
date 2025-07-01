@@ -1,0 +1,36 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+
+# Build outputs
+build/
+ios/Flutter/Flutter.framework
+ios/Flutter/Generated.xcconfig
+ios/Pods/
+ios/Runner.xcworkspace/
+android/.gradle/
+android/app/build/
+android/build/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Keys & environment files
+*.jks
+*.keystore
+key.properties
+.env
+*.env
+secrets.json
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Kotlin compiler logs
+android/.kotlin/
