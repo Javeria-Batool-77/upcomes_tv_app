@@ -1,74 +1,72 @@
+// lib/services/favourites_service.dart
+
 import 'dart:convert';
-import 'package:upcomes_tv_app/models/favourites_model.dart';
 import 'package:upcomes_tv_app/services/auth_service/api_service.dart';
+import 'package:upcomes_tv_app/models/favourites_model.dart';
 
-class FavouriteService {
-  final String _baseUrl = '/favorites';
+class FavoriteService {
+  static const String _favoritesBase = '/favorites'; // Assuming your routes start with /favorites
 
-  /// ✅ Add content to user's favorites
-  /// Backend: POST /favorites/
-  Future<Map<String, dynamic>> addToFavourites({
-    required String userId,
-    required String contentId,
-    required String contentType, // "movie", "series", "channel"
-  }) async {
-    final response = await sendRequest(
-      method: 'POST',
-      endpoint: _baseUrl,
-      body: {
-        'user_id': userId,
-        'content_id': contentId,
-        'content_type': contentType,
-      },
-    );
-
-    final result = json.decode(response.body);
-
-    if (response.statusCode == 200) {
-      return result;
-    } else {
-      throw Exception('Failed to add favourite: ${result['detail']}');
-    }
-  }
-
-  /// ✅ Get all favorites for a user (optionally filtered by content_type)
-  /// Backend: GET /favorites/{user_id}?content_type=movie|series|channel
-  Future<List<Favourite>> getFavourites({
-    required String userId,
+  /// Fetches the optimized list of user favorites (name, icon/cover).
+  Future<FavoriteListResponse> getFavoriteContent(
+    String userId, {
     String? contentType,
   }) async {
-    final query = contentType != null ? '?content_type=$contentType' : '';
-    final endpoint = '$_baseUrl/$userId$query';
+    String endpoint = '$_favoritesBase/$userId/content';
+    if (contentType != null) {
+      endpoint += '?content_type=$contentType';
+    }
 
-    final response = await sendRequest(
-      method: 'GET',
-      endpoint: endpoint,
-    );
+    try {
+      final response = await sendRequest(
+        method: 'GET',
+        endpoint: endpoint,
+        isAuthRequired: true,
+      );
 
-    final data = json.decode(response.body);
-
-    if (response.statusCode == 200) {
-      final List<dynamic> favList = data['favorites'] ?? [];
-      return favList.map((json) => Favourite.fromJson(json)).toList();
-    } else {
-      throw Exception('Failed to load favourites: ${data['detail']}');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return FavoriteListResponse.fromJson(data);
+      } else {
+        // Handle server-side errors (e.g., 404, 500)
+        throw Exception('Failed to load favorites: ${response.statusCode}');
+      }
+    } catch (e) {
+      // Handle network or token errors
+      throw Exception('Error fetching favorite list: $e');
     }
   }
 
-  /// ✅ Remove a favorite by its favorite_id
-  /// Backend: DELETE /favorites/{favorite_id}
-  Future<Map<String, dynamic>> removeFromFavourites(String favouriteId) async {
-    final response = await sendRequest(
-      method: 'DELETE',
-      endpoint: '$_baseUrl/$favouriteId',
-    );
+  /// Toggles the favorite status of a content item (Add/Remove).
+  Future<Map<String, dynamic>> toggleFavoriteStatus({
+    required String userId,
+    required String contentId,
+    required String contentType, // 'movie', 'series', or 'channel'
+  }) async {
+    const String endpoint = '$_favoritesBase/toggle';
 
-    final result = json.decode(response.body);
+    final body = {
+      'user_id': userId,
+      'content_id': contentId,
+      'content_type': contentType,
+    };
 
-    if (response.statusCode == 200) {
-      return result;
-    } else {
-      throw Exception('Failed to remove favourite: ${result['detail']}');
+    try {
+      final response = await sendRequest(
+        method: 'PUT',
+        endpoint: endpoint,
+        body: body,
+        isAuthRequired: true,
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      } else {
+        final errorBody = jsonDecode(response.body);
+        throw Exception(errorBody['detail'] ?? 'Failed to toggle favorite status.');
+      }
+    } catch (e) {
+      throw Exception('Error toggling favorite: $e');
     }
   }
 }
