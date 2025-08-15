@@ -1,7 +1,8 @@
 // lib/blocs/favourites_bloc/favourites_state.dart
 
 import 'package:equatable/equatable.dart';
-import 'package:upcomes_tv_app/models/favourites_model.dart';
+// 💡 CORRECTION: Import the specific projection model
+import 'package:upcomes_tv_app/models/favourites_model.dart'; 
 
 enum FavouritesStatus { initial, loading, loaded, error }
 
@@ -9,9 +10,10 @@ class FavouritesState extends Equatable {
   final FavouritesStatus status;
   final String? errorMessage;
 
-  final List<Favourite> favouriteMovies;
-  final List<Favourite> favouriteSeries;
-  final List<Favourite> favouriteChannels;
+  // 🐛 CORRECTION: Use FavoriteContentProjection
+  final List<FavoriteContentProjection> favouriteMovies;
+  final List<FavoriteContentProjection> favouriteSeries;
+  final List<FavoriteContentProjection> favouriteChannels;
 
   const FavouritesState({
     this.status = FavouritesStatus.initial,
@@ -21,7 +23,8 @@ class FavouritesState extends Equatable {
     this.favouriteChannels = const [],
   });
 
-  List<Favourite> get allFavourites => [
+  // 🐛 CORRECTION: Use FavoriteContentProjection
+  List<FavoriteContentProjection> get allFavourites => [
         ...favouriteMovies,
         ...favouriteSeries,
         ...favouriteChannels,
@@ -39,9 +42,10 @@ class FavouritesState extends Equatable {
   FavouritesState copyWith({
     FavouritesStatus? status,
     String? errorMessage,
-    List<Favourite>? favouriteMovies,
-    List<Favourite>? favouriteSeries,
-    List<Favourite>? favouriteChannels,
+    // 🐛 CORRECTION: Use FavoriteContentProjection
+    List<FavoriteContentProjection>? favouriteMovies,
+    List<FavoriteContentProjection>? favouriteSeries,
+    List<FavoriteContentProjection>? favouriteChannels,
   }) {
     return FavouritesState(
       status: status ?? this.status,
