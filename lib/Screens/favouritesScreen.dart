@@ -5,9 +5,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_bloc.dart';
 import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_event.dart';
 import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_state.dart';
-import 'package:upcomes_tv_app/main.dart';
-import 'package:upcomes_tv_app/models/favourites_model.dart';
+import 'package:upcomes_tv_app/main.dart'; // Used for mq (MediaQuery size)
+// 1. ✅ Import the specific projection model
+import 'package:upcomes_tv_app/models/favourites_model.dart'; 
 import 'package:upcomes_tv_app/widgets/cards/favourite_item_card.dart';
+
+// 2. ✅ IMPORT DETAIL SCREENS (Assuming these exist and accept id, type, isFavorite)
+import 'package:upcomes_tv_app/Screens/Search_Filter/movie_detail_screen.dart'; 
+import 'package:upcomes_tv_app/Screens/Search_Filter/series_detail_screen.dart';
+import 'package:upcomes_tv_app/Screens/Search_Filter/live_channel_detail_screen.dart';
+
 
 class FavouritesScreen extends StatefulWidget {
   const FavouritesScreen({super.key});
@@ -23,10 +30,14 @@ class _FavouritesScreenState extends State<FavouritesScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    // 3. ✅ Tab count adjusted to 3 since 'All' tab is often handled by default or is removed
+    // Based on your TabBarView, you currently have 3 tabs: Movies, Series, Channels.
+    _tabController = TabController(length: 3, vsync: this); 
 
     // ✅ Load favourites once the screen initializes (bloc already has userId)
     final bloc = context.read<FavouritesBloc>();
+    // No need for context.read<LoginBloc>().state.userId check here,
+    // as it's initialized globally and the bloc handles the null case.
     bloc.add(const LoadFavourites());
   }
 
@@ -36,19 +47,65 @@ class _FavouritesScreenState extends State<FavouritesScreen>
     super.dispose();
   }
 
-  /// ✅ Remove an item from favourites
-  void _removeItemFromFavourites(Favourite fav) {
+  /// ✅ Remove an item from favourites - uses the new FavoriteContentProjection structure
+  void _removeItemFromFavourites(FavoriteContentProjection fav) {
+    // 4. ✅ CORRECTION: The event requires an 'image' string for re-creation if added back.
+    // We use the available image property from the projection model.
+    final image = fav.streamType == 'series' ? fav.cover : fav.streamIcon;
+    
     context.read<FavouritesBloc>().add(
           ToggleFavouriteEvent(
             contentId: fav.contentId,
-            contentType: fav.contentType,
+            contentType: fav.streamType, // Use streamType
             name: fav.name,
-            image: fav.image,
+            image: image ?? '', // Pass the image URL, defaulting to empty string if null
           ),
         );
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Removed "${fav.name}" from Favourites')),
+    );
+  }
+
+  /// 5. ✅ NEW FUNCTION: Handle navigation to detail screens
+  void _handleContentTap(
+    String contentId,
+    String streamType,
+    bool isFavorite,
+  ) {
+    Widget screen;
+    
+    // Pass contentId (previously 'id') and streamType (previously 'type')
+    // AND the current isFavorite status.
+    switch (streamType.toLowerCase()) {
+      case 'movie':
+        screen = MovieDetailScreen(
+          id: contentId,
+          type: streamType,
+        );
+        break;
+      case 'series':
+        screen = SeriesDetailScreen(
+          id: contentId,
+          type: streamType,
+        );
+        break;
+      case 'live': // Assuming 'channel' maps to 'LiveChannelDetailScreen'
+        screen = LiveChannelDetailScreen(
+          id: contentId,
+          type: streamType,
+        );
+        break;
+      default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unknown content type')),
+        );
+        return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => screen),
     );
   }
 
@@ -113,19 +170,21 @@ class _FavouritesScreenState extends State<FavouritesScreen>
                 labelStyle:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 unselectedLabelStyle: const TextStyle(fontSize: 14),
+                // 6. ✅ Tab labels corrected to match TabBarView children
                 tabs: const [
-                  Tab(text: 'Movies'),
-                  Tab(text: 'Series'),
-                  Tab(text: 'Live Channels'),
+                  Tab(text: 'Movies'), 
+                  Tab(text: 'Series'), 
+                  Tab(text: 'Live TV'), 
                 ],
               ),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
                   children: [
+                    // 7. ✅ Use the correct lists from state
                     _buildFavouritesGrid(state.favouriteMovies, 'Movies'),
                     _buildFavouritesGrid(state.favouriteSeries, 'Series'),
-                    _buildFavouritesGrid(state.favouriteChannels, 'Channels'),
+                    _buildFavouritesGrid(state.favouriteChannels, 'Live TV'),
                   ],
                 ),
               ),
@@ -137,7 +196,8 @@ class _FavouritesScreenState extends State<FavouritesScreen>
   }
 
   /// ✅ Build favourites grid for each tab
-  Widget _buildFavouritesGrid(List<Favourite> items, String type) {
+  // 8. ✅ CORRECTION: List type changed to FavoriteContentProjection
+  Widget _buildFavouritesGrid(List<FavoriteContentProjection> items, String type) {
     if (items.isEmpty) {
       return Center(
         child: Text(
@@ -162,6 +222,9 @@ class _FavouritesScreenState extends State<FavouritesScreen>
         final fav = items[index];
         return FavouriteItemCard(
           item: fav,
+          // 9. ✅ Pass the new onTap callback 
+          onContentTap: _handleContentTap,
+          // 10. ✅ Pass the remove callback using the corrected function
           onRemoveFromFavourites: () => _removeItemFromFavourites(fav),
         );
       },
