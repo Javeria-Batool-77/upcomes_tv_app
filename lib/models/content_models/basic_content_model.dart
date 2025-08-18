@@ -3,14 +3,12 @@ class BasicContent {
   final String name;
   final String image;
   final String type; // "movie", "series", "live_channel"
-  final bool isFavourite; // added for UI handling
 
   BasicContent({
     required this.id,
     required this.name,
     required this.image,
     required this.type,
-    this.isFavourite = false, // default false unless user favourite list says so
   });
 
   factory BasicContent.fromJson(Map<String, dynamic> json) {
@@ -19,7 +17,6 @@ class BasicContent {
       name: json["name"] ?? "",
       image: json["stream_icon"] ?? json["cover"] ?? json["poster"] ?? "",
       type: json["stream_type"] ?? json["type"] ?? "unknown",
-      isFavourite: json["is_favourite"] ?? false,
     );
   }
 
@@ -29,7 +26,6 @@ class BasicContent {
       "name": name,
       "stream_icon": image,
       "type": type,
-      "is_favourite": isFavourite,
     };
   }
 
@@ -39,7 +35,6 @@ class BasicContent {
       name: name,
       image: image,
       type: type,
-      isFavourite: isFavourite ?? this.isFavourite,
     );
   }
 }

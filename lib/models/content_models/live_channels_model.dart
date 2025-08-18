@@ -12,6 +12,8 @@ class LiveChannel {
   final int? tvArchive;
   final int? tvArchiveDuration;
   final String? directSource;
+  final DateTime? added;
+  final DateTime? lastUpdated;
 
   LiveChannel({
     this.id,
@@ -27,6 +29,8 @@ class LiveChannel {
     this.tvArchive,
     this.tvArchiveDuration,
     this.directSource,
+    this.added,
+    this.lastUpdated,
   });
 
   factory LiveChannel.fromJson(Map<String, dynamic> json) {
@@ -44,6 +48,8 @@ class LiveChannel {
       tvArchive: json['tv_archive'],
       tvArchiveDuration: json['tv_archive_duration'],
       directSource: json['direct_source'],
+      added: json['added'] != null ? DateTime.tryParse(json['added']) : null,
+      lastUpdated: json['last_updated'] != null ? DateTime.tryParse(json['last_updated']) : null,
     );
   }
 }
