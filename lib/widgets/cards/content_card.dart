@@ -1,11 +1,7 @@
 // lib/widgets/content_card.dart
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/content_models/basic_content_model.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_bloc.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_state.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_event.dart';
 
 class ContentCard extends StatelessWidget {
   final BasicContent content;
@@ -24,8 +20,7 @@ class ContentCard extends StatelessWidget {
     // ✅ Check if the image URL is valid, else use fallback
     final String imageUrl = (content.image.isNotEmpty)
         ? content.image
-        // ✅ Option 1 — Use a placeholder (recommended)
-        : 'assets/images/adaptive_logo_icon.png';
+        : 'assets/images/adaptive_logo_icon.png'; // fallback image
 
     return GestureDetector(
       onTap: onTap,
@@ -90,70 +85,19 @@ class ContentCard extends StatelessWidget {
               ),
             ),
 
-            // ✅ Title & Favourite Button
+            // ✅ Title Only (Favourite button removed)
             Positioned(
               bottom: 8,
               left: 8,
               right: 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // ✅ Title
-                  Expanded(
-                    child: Text(
-                      content.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  // ✅ Favourite Icon
-                  BlocBuilder<FavouritesBloc, FavouritesState>(
-                    builder: (context, state) {
-                      final allFavourites = [
-                        ...state.favouriteMovies,
-                        ...state.favouriteSeries,
-                        ...state.favouriteChannels,
-                      ];
-
-                      final bool isFavourite = allFavourites.any(
-                        (fav) => fav.contentId == content.id,
-                      );
-
-                      return GestureDetector(
-                        onTap: () {
-                          context.read<FavouritesBloc>().add(
-                                ToggleFavouriteEvent(
-                                  contentId: content.id,
-                                  contentType: content.type,
-                                  name: content.name,
-                                  image: content.image,
-                                ),
-                              );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: Colors.black54,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            isFavourite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color:
-                                isFavourite ? Colors.redAccent : Colors.white70,
-                            size: mq.width * 0.045,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              child: Text(
+                content.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
