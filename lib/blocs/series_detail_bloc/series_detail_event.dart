@@ -1,3 +1,5 @@
+// lib/blocs/series_detail_bloc/series_detail_event.dart
+
 import 'package:equatable/equatable.dart';
 
 abstract class SeriesDetailEvent extends Equatable {
@@ -35,4 +37,9 @@ class SetUserId extends SeriesDetailEvent {
 
   @override
   List<Object?> get props => [userId];
+}
+
+// ✅ NEW: Event to toggle favorite status from UI
+class ToggleFavorite extends SeriesDetailEvent {
+  const ToggleFavorite();
 }

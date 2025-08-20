@@ -1,3 +1,5 @@
+// lib/blocs/series_detail_bloc/series_detail_state.dart
+
 import 'package:equatable/equatable.dart';
 import 'package:upcomes_tv_app/models/content_models/series_model.dart';
 
@@ -8,7 +10,8 @@ class SeriesDetailState extends Equatable {
   final Series? series;
   final Season? selectedSeason;
   final String? errorMessage;
-  final String? userId; // ✅ added for tracking
+  final String? userId;
+  final bool isFavorite; // ✅ NEW: Track favorite status
 
   const SeriesDetailState({
     this.status = SeriesDetailStatus.initial,
@@ -16,6 +19,7 @@ class SeriesDetailState extends Equatable {
     this.selectedSeason,
     this.errorMessage,
     this.userId,
+    this.isFavorite = false, // ✅ Default to false
   });
 
   SeriesDetailState copyWith({
@@ -24,6 +28,7 @@ class SeriesDetailState extends Equatable {
     Season? selectedSeason,
     String? errorMessage,
     String? userId,
+    bool? isFavorite, // ✅ Allow updating isFavorite
   }) {
     return SeriesDetailState(
       status: status ?? this.status,
@@ -31,9 +36,11 @@ class SeriesDetailState extends Equatable {
       selectedSeason: selectedSeason ?? this.selectedSeason,
       errorMessage: errorMessage ?? this.errorMessage,
       userId: userId ?? this.userId,
+      isFavorite: isFavorite ?? this.isFavorite, // ✅
     );
   }
 
   @override
-  List<Object?> get props => [status, series, selectedSeason, errorMessage, userId];
+  List<Object?> get props =>
+      [status, series, selectedSeason, errorMessage, userId, isFavorite];
 }
