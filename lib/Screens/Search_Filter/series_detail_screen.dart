@@ -4,24 +4,19 @@ import 'package:upcomes_tv_app/blocs/series_detail_bloc/series_detail_bloc.dart'
 import 'package:upcomes_tv_app/blocs/series_detail_bloc/series_detail_event.dart';
 import 'package:upcomes_tv_app/blocs/series_detail_bloc/series_detail_state.dart';
 import 'package:upcomes_tv_app/models/content_models/series_model.dart';
-import 'package:upcomes_tv_app/services/content_service.dart';
 import 'package:upcomes_tv_app/widgets/video_player_widget.dart';
 
 class SeriesDetailScreen extends StatelessWidget {
   final String id;
   final String type;
 
-  const SeriesDetailScreen({
-    Key? key,
-    required this.id,
-    required this.type,
-  }) : super(key: key);
+  const SeriesDetailScreen({Key? key, required this.id, required this.type})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => SeriesDetailBloc(contentService: ContentService())
-        ..add(LoadSeriesDetail(id)),
+    return BlocProvider.value(
+      value: BlocProvider.of<SeriesDetailBloc>(context)..add(LoadSeriesDetail(id)),
       child: SeriesDetailView(seriesId: id, contentType: type),
     );
   }
@@ -31,24 +26,21 @@ class SeriesDetailView extends StatefulWidget {
   final String seriesId;
   final String contentType;
 
-  const SeriesDetailView({
-    Key? key,
-    required this.seriesId,
-    required this.contentType,
-  }) : super(key: key);
+  const SeriesDetailView({Key? key, required this.seriesId, required this.contentType})
+      : super(key: key);
 
   @override
-  State<SeriesDetailView> createState() => _SeriesDetailViewState();
+  _SeriesDetailViewState createState() => _SeriesDetailViewState();
 }
 
 class _SeriesDetailViewState extends State<SeriesDetailView>
     with SingleTickerProviderStateMixin {
   Series? series;
   Season? selectedSeason;
-  TabController? _tabController;
-  
-  // 1. NEW STATE: Control when the video player is active
   bool _isPlayerActive = false;
+  TabController? _tabController;
+
+  Color get primary => Theme.of(context).primaryColor;
 
   @override
   void dispose() {
@@ -56,199 +48,242 @@ class _SeriesDetailViewState extends State<SeriesDetailView>
     super.dispose();
   }
 
-  void _initializeTabs(List<Season> seasons) {
-    // Only initialize if not already done or if the list size changes
-    if (_tabController == null || _tabController!.length != seasons.length) {
-      _tabController?.dispose();
-      _tabController = TabController(length: seasons.length, vsync: this);
-      _tabController!.addListener(() {
-        if (!_tabController!.indexIsChanging) {
-          // Reset player state to poster when season changes
-          setState(() {
-            _isPlayerActive = false;
-          });
-          context
-              .read<SeriesDetailBloc>()
-              .add(SelectSeason(seasons[_tabController!.index].seasonNumber));
-        }
-      });
-    }
+  void _initTabs(List<Season> seasons) {
+    _tabController?.dispose();
+    _tabController = TabController(length: seasons.length, vsync: this);
+    _tabController!.addListener(() {
+      if (!_tabController!.indexIsChanging) {
+        setState(() => _isPlayerActive = false);
+        context.read<SeriesDetailBloc>().add(
+              SelectSeason(seasons[_tabController!.index].seasonNumber),
+            );
+      }
+    });
   }
 
-  // 2. HELPER: Build the poster image with a play button overlay
-  Widget _buildPosterWithPlayButton(String? imageUrl) {
-    final Widget posterImage = (imageUrl != null && imageUrl.isNotEmpty)
-        ? Image.network(
-            imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) =>
-                const Center(child: Icon(Icons.broken_image, size: 80, color: Colors.grey)),
-          )
-        : Container(color: Colors.black12);
+  String _runtimeValue(int? runtime) {
+    if (runtime == null || runtime == 0) return "---";
+    return "$runtime min";
+  }
 
+  String _directorValue(String? director) {
+    if (director == null || director.trim().isEmpty) return "N/A";
+    return director;
+  }
+
+  String _genreValue(List<String> genre) {
+    if (genre.isEmpty) return "N/A";
+    return genre.join(", ");
+  }
+
+  Widget _posterPreview(String? imageUrl) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        posterImage,
-        // Optional: Overlay for subtle effect
-        Container(
-          color: Colors.black.withOpacity(0.3),
-        ),
+        (imageUrl != null && imageUrl.isNotEmpty)
+            ? Image.network(imageUrl, fit: BoxFit.cover)
+            : Container(color: Colors.black26),
         Center(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.6), // Background for the play button
-              shape: BoxShape.circle,
-            ),
-            padding: const EdgeInsets.all(8.0),
-            child: const Icon(
-              Icons.play_arrow,
-              color: Colors.white,
-              size: 60, // Large play icon
-            ),
-          ),
+          child: Icon(Icons.play_circle_fill_rounded,
+              color: Colors.white.withOpacity(0.95), size: 82),
         ),
       ],
+    );
+  }
+
+  Widget detailRow(String title, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: primary.withOpacity(0.95)),
+          const SizedBox(width: 12),
+          Text(title, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+          const Spacer(),
+          Expanded(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(color: Colors.white.withOpacity(0.95), fontSize: 15),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: BlocConsumer<SeriesDetailBloc, SeriesDetailState>(
           listener: (context, state) {
             if (state.status == SeriesDetailStatus.loaded) {
-              // Re-check and potentially re-initialize tabs
-              if (series == null || series!.seasons.length != state.series!.seasons.length) {
-                _initializeTabs(state.series!.seasons);
+              series = state.series;
+              selectedSeason = state.selectedSeason;
+              if (_tabController == null && series!.seasons.isNotEmpty) {
+                _initTabs(series!.seasons);
               }
-              
-              // Only update series/season if they are different to prevent unnecessary rebuilds
-              if (series != state.series || selectedSeason != state.selectedSeason) {
-                setState(() {
-                  series = state.series;
-                  selectedSeason = state.selectedSeason;
-                  // If season changes, reset the player to poster
-                  _isPlayerActive = false; 
-                });
-              }
+              setState(() {});
             }
           },
           builder: (context, state) {
-            if (state.status == SeriesDetailStatus.loading) {
+            if (series == null) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (state.status == SeriesDetailStatus.error) {
-              return Center(
-                child: Text(state.errorMessage ?? 'Failed to load series.'),
-              );
-            }
-            if (series == null) return const SizedBox.shrink();
 
+            final isFavorite = state.isFavorite;
             final userId = state.userId ?? '';
-
-            // Get the URL for the first episode of the selected season
-            final firstEpisodeUrl = (selectedSeason != null &&
-                        selectedSeason!.episodes.isNotEmpty)
+            final firstEpisodeUrl = selectedSeason?.episodes.isNotEmpty ?? false
                 ? selectedSeason!.episodes.first.streamUrl
                 : '';
 
             return CustomScrollView(
               slivers: [
-                // ✅ Poster + Player Section
                 SliverAppBar(
                   expandedHeight: 250,
                   pinned: true,
                   automaticallyImplyLeading: true,
                   backgroundColor: Colors.black,
                   flexibleSpace: FlexibleSpaceBar(
-                    titlePadding: EdgeInsets.zero,
-                    centerTitle: true,
-                    background: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(12),
-                        bottomRight: Radius.circular(12),
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (_isPlayerActive && firstEpisodeUrl.isNotEmpty)
-                            // 3. Conditional: Show VideoPlayerWidget when active
-                            VideoPlayerWidget(
-                              url: firstEpisodeUrl,
-                              posterUrl: series!.cover ?? '',
-                              userId: userId,
-                              contentId: series!.id ?? '', // Using series ID as requested
-                              isLive: false,
-                            )
-                          else
-                            // 4. Conditional: Show Poster with Play Button
-                            InkWell(
-                              onTap: () {
-                                if (firstEpisodeUrl.isNotEmpty) {
-                                  setState(() {
-                                    _isPlayerActive = true;
-                                  });
-                                } else {
-                                  // Optional feedback if no stream URL is found
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('No episode stream URL found to play.')),
-                                  );
-                                }
-                              },
-                              child: _buildPosterWithPlayButton(series!.cover),
-                            ),
-                        ],
-                      ),
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _isPlayerActive && firstEpisodeUrl.isNotEmpty
+                            ? VideoPlayerWidget(
+                                url: firstEpisodeUrl,
+                                posterUrl: series!.cover ?? '',
+                                userId: userId,
+                                contentId: series!.id ?? '',
+                                isLive: false,
+                              )
+                            : GestureDetector(
+                                onTap: () => setState(() => _isPlayerActive = true),
+                                child: _posterPreview(series!.cover),
+                              ),
+                      ],
                     ),
                   ),
                 ),
 
-                // ... (rest of the series info and episodes list remains the same)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          series!.name,
-                          style: const TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold),
+                        /// TITLE + RATING + HEART
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                series!.name,
+                                style: const TextStyle(
+                                    fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ),
+                            if (series!.rating != null)
+                              Row(
+                                children: [
+                                  const Icon(Icons.star, color: Colors.amber, size: 20),
+                                  const SizedBox(width: 4),
+                                  Text("${series!.rating}",
+                                      style: const TextStyle(color: Colors.white)),
+                                ],
+                              ),
+                            const SizedBox(width: 12),
+
+                            /// HEART HERE ❤️
+                            GestureDetector(
+                              onTap: () => context.read<SeriesDetailBloc>().add(const ToggleFavorite()),
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                color: isFavorite ? primary : Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 10),
-                        if (series!.rating != null)
-                          Row(
+
+                        const SizedBox(height: 24),
+
+                        /// DETAILS CARD
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: primary.withOpacity(0.25), width: 1),
+                          ),
+                          child: Column(
                             children: [
-                              const Icon(Icons.star, color: Colors.amber),
-                              const SizedBox(width: 4),
-                              Text('${series!.rating}'),
+                              detailRow("Category", series!.categoryName ?? "N/A",
+                                  Icons.category_outlined),
+                              detailRow("Genre", _genreValue(series!.genre),
+                                  Icons.movie_outlined),
+                              detailRow(
+                                  "Release",
+                                  series!.releaseDate
+                                          ?.toLocal()
+                                          .toString()
+                                          .split(' ')
+                                          .first ??
+                                      "N/A",
+                                  Icons.calendar_month_outlined),
+                              detailRow("Total Seasons", "${series!.seasons.length}",
+                                  Icons.format_list_numbered),
+                              detailRow("Episode Runtime",
+                                  _runtimeValue(series!.episodeRunTime),
+                                  Icons.timer_outlined),
+                              detailRow("Director", _directorValue(series!.director),
+                                  Icons.person_outline_rounded),
                             ],
                           ),
-                        const SizedBox(height: 10),
-                        if ((series!.genre).isNotEmpty)
-                          Text('Genres: ${series!.genre.join(', ')}'),
-                        const SizedBox(height: 10),
-                        if ((series!.director ?? '').isNotEmpty)
-                          Text('Director: ${series!.director}'),
-                        const SizedBox(height: 10),
-                        if ((series!.cast).isNotEmpty)
-                          Text('Cast: ${series!.cast.join(', ')}'),
-                        const SizedBox(height: 20),
-                        // ✅ Seasons TabBar
-                        if (series!.seasons.isNotEmpty && _tabController != null)
+                        ),
+
+                        const SizedBox(height: 30),
+
+                        /// CAST SECTION (MOVED OUT OF CARD)
+                        if (series!.cast.isNotEmpty) ...[
+                          Text("Cast",
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white.withOpacity(0.95))),
+                          const SizedBox(height: 8),
+                          Text(series!.cast.join(", "),
+                              style: TextStyle(color: Colors.white70, height: 1.35)),
+                          const SizedBox(height: 30),
+                        ],
+
+                        /// PLOT
+                        Text("Plot",
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white.withOpacity(0.95))),
+                        const SizedBox(height: 8),
+                        Text(series!.plot?.isNotEmpty == true
+                            ? series!.plot!
+                            : "No plot information available.",
+                            style: TextStyle(color: Colors.white70, height: 1.35)),
+
+                        const SizedBox(height: 30),
+
+                        if (_tabController != null && series!.seasons.isNotEmpty)
                           TabBar(
                             controller: _tabController,
                             isScrollable: true,
-                            labelColor:
-                                Theme.of(context).colorScheme.primary,
-                            unselectedLabelColor: Colors.grey,
-                            indicatorColor:
-                                Theme.of(context).colorScheme.primary,
+                            labelColor: primary,
+                            unselectedLabelColor: Colors.white70,
+                            indicatorColor: primary,
                             tabs: series!.seasons
-                                .map((s) => Tab(
-                                        text: 'Season ${s.seasonNumber}'))
+                                .map((s) => Tab(text: "Season ${s.seasonNumber}"))
                                 .toList(),
                           ),
                       ],
@@ -256,7 +291,6 @@ class _SeriesDetailViewState extends State<SeriesDetailView>
                   ),
                 ),
 
-                // ✅ Episodes List
                 if (selectedSeason != null)
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
@@ -267,16 +301,10 @@ class _SeriesDetailViewState extends State<SeriesDetailView>
                             series!.cover ?? '',
                             width: 80,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(Icons.movie, size: 40),
                           ),
                           title: Text(
-                            'Episode ${episode.episodeNum}: ${episode.title}',
-                            style: const TextStyle(fontWeight: FontWeight.w500),
-                          ),
-                          subtitle: const Text(
-                            'Tap to play this episode',
-                            style: TextStyle(color: Colors.grey),
+                            "Episode ${episode.episodeNum}: ${episode.title}",
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
                           ),
                           onTap: () {
                             Navigator.push(
@@ -287,11 +315,9 @@ class _SeriesDetailViewState extends State<SeriesDetailView>
                                   body: SafeArea(
                                     child: VideoPlayerWidget(
                                       url: episode.streamUrl,
-                                      posterUrl: series!.cover ?? '',
+                                      posterUrl: series!.cover,
                                       userId: userId,
-                                      // IMPORTANT: The contentId here uses the Series ID 
-                                      // since there is no Episode ID in your model.
-                                      contentId: series!.id ?? '', 
+                                      contentId: series!.id ?? '',
                                       isLive: false,
                                     ),
                                   ),
