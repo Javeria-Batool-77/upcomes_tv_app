@@ -43,3 +43,8 @@ class SetUserId extends MovieDetailEvent {
   @override
   List<Object?> get props => [userId];
 }
+
+// ✅ NEW: Event to toggle favorite status
+class ToggleFavorite extends MovieDetailEvent {
+  const ToggleFavorite();
+}
