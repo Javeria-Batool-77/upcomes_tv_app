@@ -1,5 +1,3 @@
-// lib/blocs/live_channel_bloc/live_channel_event.dart
-
 import 'package:equatable/equatable.dart';
 
 abstract class LiveChannelEvent extends Equatable {
@@ -27,4 +25,9 @@ class SetUserId extends LiveChannelEvent {
 
   @override
   List<Object?> get props => [userId];
+}
+
+// ✅ NEW: Event to toggle favorite status
+class ToggleFavorite extends LiveChannelEvent {
+  const ToggleFavorite();
 }
