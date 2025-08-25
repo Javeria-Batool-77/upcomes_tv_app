@@ -4,7 +4,6 @@ import 'package:upcomes_tv_app/blocs/live_channel_bloc/live_channel_bloc.dart';
 import 'package:upcomes_tv_app/blocs/live_channel_bloc/live_channel_event.dart';
 import 'package:upcomes_tv_app/blocs/live_channel_bloc/live_channel_state.dart';
 import 'package:upcomes_tv_app/models/content_models/live_channels_model.dart';
-import 'package:upcomes_tv_app/services/content_service.dart';
 import 'package:upcomes_tv_app/widgets/video_player_widget.dart';
 
 class LiveChannelDetailScreen extends StatelessWidget {
@@ -19,9 +18,8 @@ class LiveChannelDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => LiveChannelBloc(contentService: ContentService())
-        ..add(LoadLiveChannelDetail(id)),
+    return BlocProvider.value(
+      value: BlocProvider.of<LiveChannelBloc>(context)..add(LoadLiveChannelDetail(id)),
       child: LiveChannelDetailView(contentId: id),
     );
   }
@@ -30,8 +28,7 @@ class LiveChannelDetailScreen extends StatelessWidget {
 class LiveChannelDetailView extends StatefulWidget {
   final String contentId;
 
-  const LiveChannelDetailView({Key? key, required this.contentId})
-      : super(key: key);
+  const LiveChannelDetailView({Key? key, required this.contentId}) : super(key: key);
 
   @override
   _LiveChannelDetailViewState createState() => _LiveChannelDetailViewState();
@@ -39,57 +36,64 @@ class LiveChannelDetailView extends StatefulWidget {
 
 class _LiveChannelDetailViewState extends State<LiveChannelDetailView> {
   LiveChannel? channel;
-  // 1. NEW STATE: Control when the video player is active
   bool _isPlayerActive = false;
 
-  // 2. HELPER: Build the poster image with a play button overlay
-  Widget _buildPosterWithPlayButton(String? imageUrl) {
-    final Widget posterImage = (imageUrl != null && imageUrl.isNotEmpty)
-        ? Image.network(
-            imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) =>
-                const Center(child: Icon(Icons.live_tv, size: 80, color: Colors.grey)),
-          )
-        : Container(color: Colors.black12);
+  Color get primary => Theme.of(context).primaryColor;
 
+  Widget _buildPosterWithPlay(BuildContext context, String? poster) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        posterImage,
-        // Optional: Overlay for subtle effect
-        Container(
-          color: Colors.black.withOpacity(0.3),
-        ),
+        (poster != null && poster.isNotEmpty)
+            ? Image.network(poster, fit: BoxFit.cover)
+            : Container(color: Colors.black26),
+
         Center(
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.6), // Background for the play button
-              shape: BoxShape.circle,
-            ),
-            padding: const EdgeInsets.all(8.0),
-            child: const Icon(
-              Icons.play_arrow,
-              color: Colors.white,
-              size: 60, // Large play icon
-            ),
+          child: Icon(
+            Icons.play_circle_fill_rounded,
+            color: Colors.white.withOpacity(0.95),
+            size: 82,
           ),
         ),
       ],
     );
   }
 
+  Widget detailRow(String title, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: primary.withOpacity(0.95)),
+          const SizedBox(width: 12),
+          Text(title, style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 15)),
+          const Spacer(),
+          Text(
+            value,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.95),
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        body: BlocConsumer<LiveChannelBloc, LiveChannelState>(
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: BlocConsumer<LiveChannelBloc, LiveChannelState>(
           listener: (context, state) {
             if (state.status == LiveChannelStatus.loaded) {
-              setState(() {
-                channel = state.channel;
-                // Keep _isPlayerActive = false on initial load
-              });
+              setState(() => channel = state.channel);
+            } else if (state.status == LiveChannelStatus.error) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.errorMessage ?? 'Failed to load channel.')),
+              );
             }
           },
           builder: (context, state) {
@@ -97,105 +101,125 @@ class _LiveChannelDetailViewState extends State<LiveChannelDetailView> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            if (state.status == LiveChannelStatus.error) {
-              return Center(
-                  child: Text(state.errorMessage ?? 'Failed to load live channel.'));
-            }
-
             if (channel == null) return const SizedBox.shrink();
 
             final userId = state.userId ?? '';
-            final streamUrl = channel!.streamUrl ?? '';
-            final isLiveStream = channel!.streamType.toLowerCase() == 'live';
+            final isFavorite = state.isFavorite;
+            final liveChannelBloc = context.read<LiveChannelBloc>();
 
-            return CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  expandedHeight: 250,
-                  pinned: true,
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(12),
-                        bottomRight: Radius.circular(12),
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (_isPlayerActive && streamUrl.isNotEmpty)
-                            // 3. Conditional: Show VideoPlayerWidget when active
-                            VideoPlayerWidget(
-                              url: streamUrl,
-                              posterUrl: channel!.streamIcon ?? '',
-                              userId: userId,
-                              contentId: channel!.id ?? '',
-                              isLive: isLiveStream,
-                            )
-                          else
-                            // 4. Conditional: Show Poster with Play Button
-                            InkWell(
-                              onTap: () {
-                                if (streamUrl.isNotEmpty) {
-                                  setState(() {
-                                    _isPlayerActive = true;
-                                  });
-                                } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('No stream URL available for this channel.')),
-                                  );
-                                }
-                              },
-                              child: streamUrl.isNotEmpty
-                                  ? _buildPosterWithPlayButton(channel!.streamIcon)
-                                  : Center(
-                                      child: Text(
-                                        "No stream available",
-                                        style: TextStyle(color: Colors.white, fontSize: 16),
-                                      ),
-                                    ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // ✅ Channel Info Section
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  /// 🔹 PLAYER / POSTER + BACK (fixed order)
+                  SizedBox(
+                    height: 260,
+                    width: double.infinity,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Text(
-                          channel!.name,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
+                        /// Poster or Player (bottom layer)
+                        _isPlayerActive
+                            ? VideoPlayerWidget(
+                                url: channel!.streamUrl ?? '',
+                                posterUrl: channel!.streamIcon,
+                                userId: userId,
+                                contentId: channel!.id ?? '',
+                                isLive: true,
+                              )
+                            : _buildPosterWithPlay(context, channel!.streamIcon),
+
+                        /// Tap-to-play overlay (Middle layer)
+                        if (!_isPlayerActive)
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onTap: () => setState(() => _isPlayerActive = true),
+                            ),
+                          ),
+
+                        /// ✅ Back button (Top layer) — now always clickable
+                        Positioned(
+                          top: 12,
+                          left: 12,
+                          child: CircleAvatar(
+                            backgroundColor: Colors.black.withOpacity(0.45),
+                            radius: 20,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(Icons.arrow_back, color: Colors.white),
+                              onPressed: () => Navigator.pop(context),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 10),
-
-                        if ((channel!.categoryName ?? '').isNotEmpty)
-                          Text('Category: ${channel!.categoryName}'),
-
-                        const SizedBox(height: 10),
-
-                        Text('Stream Type: ${channel!.streamType}'),
-
-                        const SizedBox(height: 10),
-
-                        if (channel!.tvArchive != null)
-                          Text(
-                              'Archive: ${channel!.tvArchive == 1 ? 'Available' : 'Not Available'}'),
-
-                        if (channel!.tvArchiveDuration != null)
-                          Text('Archive Duration: ${channel!.tvArchiveDuration} days'),
                       ],
                     ),
                   ),
-                ),
-              ],
+
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+
+                        /// Title + Favorite
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                channel!.name,
+                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white.withOpacity(0.95),
+                                    ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => liveChannelBloc.add(const ToggleFavorite()),
+                              child: Icon(
+                                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                size: 28,
+                                color: isFavorite ? primary : Colors.white70,
+                              ),
+                            )
+                          ],
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        /// Details Card
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.13),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: primary.withOpacity(0.25), width: 1),
+                          ),
+                          child: Column(
+                            children: [
+                              detailRow("Category", channel!.categoryName ?? "N/A", Icons.category_outlined),
+                              detailRow("Stream Type", channel!.streamType.toUpperCase(), Icons.live_tv_rounded),
+                              detailRow("Added",
+                                  channel!.added?.toLocal().toString().split(' ')[0] ?? "N/A",
+                                  Icons.calendar_month_outlined),
+                              detailRow("Last Updated",
+                                  channel!.lastUpdated?.toLocal().toString().split(' ')[0] ?? "N/A",
+                                  Icons.update_outlined),
+                              detailRow(
+                                  "Audience",
+                                  channel!.isAdult ? "18+ Adult Only" : "General Audience",
+                                  channel!.isAdult ? Icons.block : Icons.family_restroom_outlined),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 30),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             );
           },
         ),
