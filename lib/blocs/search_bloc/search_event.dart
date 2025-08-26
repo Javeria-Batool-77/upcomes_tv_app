@@ -49,11 +49,3 @@ class DeleteSearchHistoryItem extends SearchEvent {
   @override
   List<Object?> get props => [historyId];
 }
-
-class ToggleFavoriteEvent extends SearchEvent {
-  final BasicContent content;
-  const ToggleFavoriteEvent(this.content);
-
-  @override
-  List<Object?> get props => [content];
-}

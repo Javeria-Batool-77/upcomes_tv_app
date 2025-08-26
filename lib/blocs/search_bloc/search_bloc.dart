@@ -6,18 +6,12 @@ import 'package:upcomes_tv_app/blocs/search_bloc/search_event.dart';
 import 'package:upcomes_tv_app/blocs/search_bloc/search_state.dart';
 import 'package:upcomes_tv_app/models/content_models/basic_content_model.dart';
 import 'package:upcomes_tv_app/services/search_service.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_bloc.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_event.dart'
-    as fav_events;
 
 class SearchBloc extends Bloc<SearchEvent, SearchState> {
-  final FavouritesBloc _favouritesBloc;
   String _currentUserId = '';
   List<BasicContent> _allSearchResults = [];
 
-  SearchBloc({required FavouritesBloc favouritesBloc})
-      : _favouritesBloc = favouritesBloc,
-        super(const SearchState()) {
+  SearchBloc() : super(const SearchState()) {
     on<SetUserId>(_onSetUserId);
     on<SearchQueryChanged>(_onSearchQueryChanged,
         transformer: debounce(const Duration(milliseconds: 400)));
@@ -25,7 +19,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     on<LoadRecentSearches>(_onLoadRecentSearches);
     on<ClearAllRecentSearches>(_onClearAllRecentSearches);
     on<DeleteSearchHistoryItem>(_onDeleteSearchHistoryItem);
-    on<ToggleFavoriteEvent>(_onToggleFavorite);
   }
 
   // ✅ Debouncer for smooth typing
@@ -63,20 +56,10 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         userId: _currentUserId,
       );
 
-      // ✅ Sync favourites
-      final allFavourites = [
-        ..._favouritesBloc.state.favouriteMovies,
-        ..._favouritesBloc.state.favouriteSeries,
-        ..._favouritesBloc.state.favouriteChannels,
-      ];
-      final favouriteIds = allFavourites.map((f) => f.contentId).toSet();
+      // ✅ Directly assign results (no favourites logic now)
+      _allSearchResults = results;
 
-      _allSearchResults = results
-          .map((c) => c.copyWith(isFavourite: favouriteIds.contains(c.id)))
-          .toList();
-
-      final filtered =
-          _applyFilter(_allSearchResults, state.selectedFilter);
+      final filtered = _applyFilter(_allSearchResults, state.selectedFilter);
 
       emit(state.copyWith(
         status: SearchStatus.loaded,
@@ -131,7 +114,8 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       print('🧩 [SearchBloc] deleteSearchHistoryItem response: $deleteResponse');
 
       print('🧩 [SearchBloc] Fetching updated search history...');
-      final history = await SearchService.getSearchHistory(userId: _currentUserId);
+      final history =
+          await SearchService.getSearchHistory(userId: _currentUserId);
       print('🧩 [SearchBloc] Updated history count: ${history.length}');
 
       emit(state.copyWith(recentSearches: history));
@@ -140,29 +124,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       print('❌ [SearchBloc] Error deleting history item: $e');
       print(st);
     }
-  }
-
-
-  // ✅ Toggle favourite
-  void _onToggleFavorite(
-      ToggleFavoriteEvent event, Emitter<SearchState> emit) {
-    final isFavorite = event.content.isFavourite;
-
-    _favouritesBloc.add(
-      fav_events.ToggleFavouriteEvent(
-        contentId: event.content.id,
-        contentType: event.content.type,
-        name: event.content.name,
-        image: event.content.image,
-      ),
-    );
-
-    final updatedList = state.searchResults.map((c) {
-      if (c.id == event.content.id) return c.copyWith(isFavourite: !isFavorite);
-      return c;
-    }).toList();
-
-    emit(state.copyWith(searchResults: updatedList));
   }
 
   // ✅ Local filtering
