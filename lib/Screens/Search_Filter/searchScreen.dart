@@ -5,8 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:upcomes_tv_app/blocs/search_bloc/search_bloc.dart';
 import 'package:upcomes_tv_app/blocs/search_bloc/search_event.dart';
 import 'package:upcomes_tv_app/blocs/search_bloc/search_state.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_bloc.dart';
-import 'package:upcomes_tv_app/blocs/favourites_bloc/favourites_state.dart';
 import 'package:upcomes_tv_app/models/content_models/basic_content_model.dart';
 import 'package:upcomes_tv_app/main.dart';
 import 'package:upcomes_tv_app/widgets/buttons/content_filter_buttons.dart';
@@ -21,9 +19,8 @@ class SearchScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final favouritesBloc = context.read<FavouritesBloc>();
     return BlocProvider(
-      create: (context) => SearchBloc(favouritesBloc: favouritesBloc),
+      create: (context) => SearchBloc(),
       child: const SearchView(),
     );
   }
@@ -134,7 +131,6 @@ class _SearchViewState extends State<SearchView> {
             child: TextField(
               controller: _searchController,
               onSubmitted: (value) {
-                // ✅ No need to add manually — backend handles it
                 if (value.isNotEmpty) {
                   context.read<SearchBloc>().add(SearchQueryChanged(value));
                 }
@@ -200,13 +196,12 @@ class _SearchViewState extends State<SearchView> {
               },
               onRemoveTerm: (historyItem) {
                 print('🧩 [UI] Remove term pressed: $historyItem');
-
-                final id = historyItem['id']?.toString() ?? historyItem['_id']?.toString() ?? '';
+                final id = historyItem['id']?.toString() ??
+                    historyItem['_id']?.toString() ??
+                    '';
                 print('🧩 [UI] Extracted historyId: $id');
-
                 context.read<SearchBloc>().add(DeleteSearchHistoryItem(id));
               },
-
               mqHeight: mq.height,
             ),
           ),
@@ -248,24 +243,20 @@ class _SearchViewState extends State<SearchView> {
       return const Center(child: Text('No results found.'));
     }
 
-    return BlocBuilder<FavouritesBloc, FavouritesState>(
-      builder: (context, favState) {
-        return GridView.builder(
-          padding: EdgeInsets.all(mq.width * 0.03),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: mq.width * 0.02,
-            mainAxisSpacing: mq.width * 0.02,
-            childAspectRatio: 0.5,
-          ),
-          itemCount: state.searchResults.length,
-          itemBuilder: (context, index) {
-            final content = state.searchResults[index];
-            return ContentCard(
-              content: content,
-              onTap: () => _handleContentTap(context, content),
-            );
-          },
+    return GridView.builder(
+      padding: EdgeInsets.all(mq.width * 0.03),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: mq.width * 0.02,
+        mainAxisSpacing: mq.width * 0.02,
+        childAspectRatio: 0.5,
+      ),
+      itemCount: state.searchResults.length,
+      itemBuilder: (context, index) {
+        final content = state.searchResults[index];
+        return ContentCard(
+          content: content,
+          onTap: () => _handleContentTap(context, content),
         );
       },
     );
