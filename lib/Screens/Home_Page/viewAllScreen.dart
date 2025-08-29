@@ -91,7 +91,7 @@ class _ViewAllScreenState extends State<ViewAllScreen> {
       );
       break;
 
-    case 'live_channel':
+    case 'live':
       Navigator.push(
         context,
         MaterialPageRoute(

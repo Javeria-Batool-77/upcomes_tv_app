@@ -72,7 +72,7 @@ class _HomeViewState extends State<HomeView> {
           ),
         );
         break;
-      case 'live_channel':
+      case 'live':
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -261,13 +261,6 @@ class _HomeViewState extends State<HomeView> {
                             return ListTile(
                               title: Text(content.name),
                               subtitle: Text(content.type),
-                              leading: Icon(
-                                content.isFavourite
-                                    ? Icons.favorite
-                                    : Icons.favorite_border,
-                                color:
-                                    content.isFavourite ? Colors.red : Colors.grey,
-                              ),
                               onTap: () => _handleContentTap(context, content),
                             );
                           },
