@@ -52,6 +52,38 @@ class _SettingScreenState extends State<SettingScreen> {
     }
   }
 
+  void _showContentUpdateDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: Theme.of(context).dialogTheme.backgroundColor,
+          title: Text(
+            'Content Update',
+            style: Theme.of(context).dialogTheme.titleTextStyle,
+          ),
+          content: Text(
+            'Request for latest content has been sent. Content will be updated shortly.',
+            style: Theme.of(context).dialogTheme.contentTextStyle,
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); 
+              },
+              child: Text(
+                'OK',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.primary, 
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _showLogoutConfirmationDialog() {
     showDialog(
       context: context,
@@ -190,7 +222,6 @@ class _SettingScreenState extends State<SettingScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        // 🔥 SubscriptionDetailScreen no longer needs the accessToken passed
                         builder: (_) => const SubscriptionDetailScreen(),
                       ),
                     );
@@ -209,17 +240,11 @@ class _SettingScreenState extends State<SettingScreen> {
                     );
                   },
                 ),
+
                 SettingsOptionTile(
                   icon: Icons.sync,
                   title: 'Update Content',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AboutScreen(),
-                      ),
-                    );
-                  },
+                  onTap: _showContentUpdateDialog,
                 ),
 
                 SettingsOptionTile(

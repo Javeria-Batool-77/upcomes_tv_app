@@ -1,35 +1,69 @@
 // lib/screens/about_screen.dart
 
 import 'package:flutter/material.dart';
-// It's generally better to pass mq as a parameter or get it directly
-// within the widget rather than relying on a global variable from main.dart.
-// For now, I'll keep the existing mq line but recommend future refactoring
-// to remove reliance on global variables for MediaQuery.
-import 'package:upcomes_tv_app/main.dart'; 
-
-// Import the reusable SettingsOptionTile
-import 'package:upcomes_tv_app/widgets/settings_screen_widgets/settings_option_tile.dart';
-
+import 'package:upcomes_tv_app/main.dart'; // Keeping for mq, but noted for refactoring.
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
+  // Reusable card style for content sections
+  Widget _buildContentCard({required String title, required Widget content, required BuildContext context}) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      color: Theme.of(context).cardColor, // Use theme's card color
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.secondary, // Highlight title color
+              ),
+            ),
+            const Divider(height: 16, thickness: 1),
+            content,
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Helper for consistent bullet point style
+  Widget _buildBulletPoint(String text, BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.circle, size: 8, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, textAlign: TextAlign.justify),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    mq = MediaQuery.of(context).size; // Using the global mq from main.dart
+    // Note: It's better practice to use MediaQuery.of(context).size directly
+    final size = MediaQuery.of(context).size;
+    mq = size; // Keeping this line to prevent crashes if 'mq' is used elsewhere.
 
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        // AppBar background color should be handled by the ThemeData.appBarTheme in main.dart
-        // If not explicitly set there, it defaults to colorScheme.surface or primary.
-        // You might want to explicitly set it in your theme definition if you need a specific color.
-
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios,
-            // Use theme's icon color for the back button
-            color: Theme.of(context).iconTheme.color, // REPLACED HARDCODED COLOR
+            color: Theme.of(context).iconTheme.color,
           ),
           onPressed: () {
             Navigator.pop(context);
@@ -40,8 +74,7 @@ class AboutScreen extends StatelessWidget {
           child: Text(
             'About',
             style: TextStyle(
-              // Use theme's primary color for the AppBar title (consistent with your app's branding)
-              color: Theme.of(context).colorScheme.primary, // REPLACED HARDCODED COLOR
+              color: Theme.of(context).colorScheme.primary,
               fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
@@ -49,11 +82,11 @@ class AboutScreen extends StatelessWidget {
         ),
         actions: [
           Padding(
-            padding: EdgeInsets.only(right: mq.width * 0.04),
+            padding: EdgeInsets.only(right: size.width * 0.04),
             child: Image.asset(
               'assets/images/adaptive_logo_icon.png',
-              height: mq.height * 0.06,
-              width: mq.width * 0.14,
+              height: size.height * 0.06,
+              width: size.width * 0.14,
               fit: BoxFit.contain,
             ),
           ),
@@ -62,54 +95,141 @@ class AboutScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            SizedBox(height: mq.height * 0.02),
+            SizedBox(height: size.height * 0.01),
 
-            SettingsOptionTile(
-              icon: Icons.info_outline, // Added icon for About Us
-              title: 'About Us',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('About Us tapped!')),
-                );
-              },
+            // ----------------------------------------------------
+            // 1. ABOUT US
+            // ----------------------------------------------------
+            _buildContentCard(
+              context: context,
+              title: 'About Upcomes TV App',
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'Upcomes TV is your modern gateway to digital entertainment, offering a seamless streaming experience for **Live TV, Movies, and Series**.',
+                    textAlign: TextAlign.justify,
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Our platform is designed for high performance, featuring fast content loading, intuitive navigation, and reliable playback, ensuring you never miss a moment of your favorite shows and channels.',
+                    textAlign: TextAlign.justify,
+                  ),
+                ],
+              ),
             ),
-            SettingsOptionTile(
-              icon: Icons.privacy_tip_outlined, // Added icon for Privacy Policy
-              title: 'Privacy Policy',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Privacy Policy tapped!')),
-                );
-              },
+            
+            // ----------------------------------------------------
+            // 2. PROJECT CREATOR / ACKNOWLEDGEMENT (FIXED)
+            // ----------------------------------------------------
+            _buildContentCard(
+              context: context,
+              title: 'Development Acknowledgement',
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'This application was developed as a Final Year Project (FYP) demonstrating advanced Flutter framework capabilities for cross-platform entertainment delivery.',
+                    textAlign: TextAlign.justify,
+                  ),
+                  const SizedBox(height: 10),
+
+                  // FIX: Use RichText for Lead Developer
+                  RichText(
+                    text: TextSpan(
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      children: [
+                        const TextSpan(text: 'Lead Developer: '),
+                        TextSpan(
+                          text: 'Javeria Batool',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary, // Highlight Lead Developer
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+
+                  // ADDED: Co-Contributors using RichText
+                  RichText(
+                    text: TextSpan(
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      children: const [
+                        TextSpan(text: 'Co-Contributors: '),
+                        TextSpan(
+                          text: 'Fatima Anjum, Nemrah Shoaib', // <<< REMEMBER TO REPLACE THESE NAMES
+                          style: TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+
+
+                  // FIX: Use RichText for Supervisor
+                  RichText(
+                    text: TextSpan(
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      children: const [
+                        TextSpan(text: 'Supervisor: '),
+                        TextSpan(
+                          text: 'Dr. Awais Qasim',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+
+                  Text(
+                    'Dedication: This effort represents my commitment to quality software development and is the culmination of extensive work to bring this vision to life.',
+                    textAlign: TextAlign.justify,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
             ),
-            SettingsOptionTile(
-              icon: Icons.description_outlined, // Added icon for Terms of Service
+
+            // ----------------------------------------------------
+            // 3. PRIVACY POLICY (Key points only)
+            // ----------------------------------------------------
+            _buildContentCard(
+              context: context,
+              title: 'Privacy Policy Summary',
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Last Updated: October 2025',
+                    style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildBulletPoint('We collect your User ID and Email solely for account management and content personalization.', context),
+                  _buildBulletPoint('We do not share personally identifiable information with third parties for marketing purposes.', context),
+                  _buildBulletPoint('Usage data (e.g., streaming history, content popularity) is collected to improve service quality and features.', context),
+                ],
+              ),
+            ),
+
+            // ----------------------------------------------------
+            // 4. TERMS OF SERVICE (Key points only)
+            // ----------------------------------------------------
+            _buildContentCard(
+              context: context,
               title: 'Terms of Service',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Terms of Service tapped!')),
-                );
-              },
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBulletPoint('Content Access: Access is granted based on a valid subscription plan.', context),
+                  _buildBulletPoint('Usage Restrictions: Commercial use, unauthorized sharing, and reverse-engineering the application are strictly prohibited.', context),
+                  _buildBulletPoint('Service Changes: We reserve the right to modify or discontinue any part of the service with or without notice.', context),
+                ],
+              ),
             ),
-            SettingsOptionTile(
-              icon: Icons.help_outline, // Added icon for Help/FAQ
-              title: 'Help/FAQ',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Help/FAQ tapped!')),
-                );
-              },
-            ),
-            SettingsOptionTile(
-              icon: Icons.contact_support_outlined, // Added icon for Contact Us
-              title: 'Contact Us',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Contact Us tapped!')),
-                );
-              },
-            ),
-            SizedBox(height: mq.height * 0.02),
+            
+            SizedBox(height: size.height * 0.04), // Final spacing
           ],
         ),
       ),
