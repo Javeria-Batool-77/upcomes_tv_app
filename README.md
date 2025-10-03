@@ -1,16 +1,41 @@
-# upcomes_tv_app
+# Upcomes TV — Mobile App
 
-A new Flutter project.
+Flutter app for **Upcomes TV**, an IPTV streaming service, built as my final year project. Users sign up, pick a subscription, and stream live channels, movies and TV shows. The API it talks to lives in [upcomes_tv_backend](https://github.com/Javeria-Batool-77/upcomes_tv_backend).
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- Sign up, log in, email verification and forgot-password flow.
+- Subscription plans with in-app checkout.
+- Home screen with live channels, movies and TV shows, plus "view all" lists and filters.
+- Search with filters.
+- Movie, series (seasons and episodes) and live channel detail screens with a built-in video player.
+- Favourites and continue watching.
+- Profile, settings, about and help screens.
 
-A few resources to get you started if this is your first Flutter project:
+## Tech stack
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Flutter (Dart), BLoC state management, `http`, `video_player` and `chewie`, secure token storage.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run
+
+1. Install [Flutter](https://docs.flutter.dev/get-started/install).
+2. Start the [backend](https://github.com/Javeria-Batool-77/upcomes_tv_backend).
+3. Check the API address in `lib/services/auth_service/api_service.dart` (`http://10.0.2.2:8000` points an Android emulator at your machine's localhost).
+4. Run:
+
+```bash
+flutter pub get
+flutter run
+```
+
+## Project structure
+
+```
+lib/
+  blocs/        State management, one folder per feature
+  models/       Data models
+  services/     API clients
+  Screens/      App screens
+  widgets/      Reusable UI components
+  theme/        Colours and styles
+```
